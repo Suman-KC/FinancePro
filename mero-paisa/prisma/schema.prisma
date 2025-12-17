@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// USER & AUTH
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  password     String
+  accounts     Account[]
+  investments  Investment[]
+  transactions Transaction[]
+}
+
+
+model Account {
+  id           Int           @id @default(autoincrement())
+  name         String
+  balance      Decimal       @db.Decimal(12, 2)
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+
+  @@index([userId], map: "Account_userId_fkey")
+}
+
+
+model Category {
+  id           Int           @id @default(autoincrement())
+  name         String
+  type         CategoryType
+  transactions Transaction[]
+}
+
+
+model Transaction {
+  id          Int             @id @default(autoincrement())
+  amount      Decimal         @db.Decimal(12, 2)
+  type        TransactionType
+  userId      Int
+  accountId   Int
+  categoryId  Int
+  createdAt   DateTime        @default(now())
+  description String?
+  account     Account         @relation(fields: [accountId], references: [id])
+  category    Category        @relation(fields: [categoryId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
+
+
+  @@index([accountId], map: "Transaction_accountId_fkey")
+  @@index([categoryId], map: "Transaction_categoryId_fkey")
+  @@index([userId], map: "Transaction_userId_fkey")
+}
+
+
+model Investment {
+  id      Int                @id @default(autoincrement())
+  name    String
+  type    InvestmentType
+  userId  Int
+  user    User               @relation(fields: [userId], references: [id])
+  records InvestmentRecord[]
+
+
+  @@index([userId], map: "Investment_userId_fkey")
+}
+
+
+model InvestmentRecord {
+  id           Int              @id @default(autoincrement())
+  amount       Decimal          @db.Decimal(12, 2)
+  units        Decimal?         @db.Decimal(12, 4)
+  price        Decimal?         @db.Decimal(12, 4)
+  action       InvestmentAction
+  createdAt    DateTime         @default(now())
+  investmentId Int
+  investment   Investment       @relation(fields: [investmentId], references: [id])
+
+
+  @@index([investmentId], map: "InvestmentRecord_investmentId_fkey")
+}
+
+
+enum Role {
+  USER
+  ADMIN
+}
+
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+
+enum InvestmentType {
+  STOCK
+  CRYPTO
+  MUTUAL_FUND
+  FIXED_DEPOSIT
+  REAL_ESTATE
+}
+
+
+enum InvestmentAction {
+  BUY
+  SELL
+}
