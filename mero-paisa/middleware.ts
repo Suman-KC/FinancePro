@@ -3,33 +3,38 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export async function middleware(req: NextRequest) {
-  const token = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
-
   const { pathname } = req.nextUrl;
 
-  // ✅ Allow public routes
+  // ✅ Completely ignore ALL API routes
+  if (pathname.startsWith("/api")) {
+    return NextResponse.next();
+  }
+
+  // ✅ Allow public pages
   if (
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
-    pathname.startsWith("/api/auth") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon.ico")
   ) {
     return NextResponse.next();
   }
 
-  // 🔒 Protect dashboard & profile routes
+  // 🔒 Protect only pages (dashboard, profile, etc.)
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+
   if (!token) {
-    const loginUrl = new URL("/login", req.url);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(new URL("/login", req.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|login).*)"],
+  matcher: [
+    "/((?!api|_next|favicon.ico).*)", // pages only
+  ],
 };

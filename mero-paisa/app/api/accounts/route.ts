@@ -1,27 +1,21 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/Auth"; // or "@/lib/auth" — must match file name
 
-export async function POST(req: Request) {
-  const body = await req.json();
-  const { name, balance, userId } = body;
+export async function GET() {
+  const session = await getServerSession(authOptions);
 
-  const account = await prisma.account.create({
-    data: {
-      name,
-      balance,
-      userId,
-    },
-  });
+  console.log("API SESSION:", session);
 
-  return NextResponse.json(account);
-}
-
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const userId = Number(searchParams.get("userId"));
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const accounts = await prisma.account.findMany({
-    where: { userId },
+    where: {
+      userId: session.user.id, // number ✅
+    },
     include: {
       transactions: true,
     },
