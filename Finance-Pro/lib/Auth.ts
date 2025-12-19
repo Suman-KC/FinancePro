@@ -21,10 +21,16 @@ async authorize(
     };
 
     if (!email || !password) return null;
-
+  // ✅ PLAIN PASSWORD CHECK
+  
     const user = await prisma.user.findUnique({
       where: { email },
     });
+    console.log(user?.password);
+    console.log(password);
+if (user?.password !== password) {
+    return null;
+  }
 
     if (!user) return null;
 
