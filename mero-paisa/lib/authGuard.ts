@@ -1,15 +1,20 @@
 // lib/authGuard.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../app/api/auth/[...nextauth]/route";
+import { authOptions } from "./Auth";
+
+export type AuthGuardResult =
+  | { ok: true; session: any }
+  | { ok: false; response: NextResponse };
 
 // Reusable authentication + role guard
 export async function authGuard(
   req: NextRequest,
-  allowedRoles?: string[] // e.g., ["ADMIN"], ["TEACHER"], etc
-) {
+  allowedRoles?: string[] // e.g. ["ADMIN"], ["TEACHER"]
+): Promise<AuthGuardResult> {
   const session = await getServerSession(authOptions);
 
+  // 🔒 Not logged in
   if (!session || !session.user) {
     return {
       ok: false,
@@ -20,8 +25,11 @@ export async function authGuard(
     };
   }
 
-  // If API requires role checking
-  if (allowedRoles && !allowedRoles.includes(session.user.role)) {
+  // 🔐 Role-based access control
+  if (
+    allowedRoles &&
+    (!session.user.role || !allowedRoles.includes(session.user.role))
+  ) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -31,5 +39,6 @@ export async function authGuard(
     };
   }
 
+  // ✅ Access granted
   return { ok: true, session };
 }

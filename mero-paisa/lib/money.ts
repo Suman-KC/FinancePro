@@ -20,4 +20,5 @@ export function formatCompact(amount: number, currency = "CAD") {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(amount);
+
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/Auth"; // or "@/lib/auth" — must match file name
 /**
  * GET /api/dashboard/summary
  * Query params:
@@ -8,11 +9,9 @@ import { prisma } from "@/lib/prisma";
  *  - year (number)
  */
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-
-  const userId = Number(searchParams.get("userId"));
-  const year = Number(searchParams.get("year")) || new Date().getFullYear();
-
+const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+const year = new Date().getFullYear();
   if (!userId) {
     return NextResponse.json(
       { error: "userId is required" },

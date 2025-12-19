@@ -1,17 +1,44 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import FilterBar from "../../../components/ui/FilterBar";
+import FilterBar, {
+  YearFilter,
+  MonthFilter,
+  Option,
+} from "../../../components/ui/FilterBar";
 import { formatCurrency, toNumber } from "@/lib/money";
 import { monthsList } from "@/lib/date";
+
+import AddInvestmentRecordModal from "../../../components/investments/AddInvestmentRecordModal";
+import EditInvestmentRecordModal from "../../../components/investments/EditInvestmentRecordModal";
+import DeleteInvestmentRecordModal from "../../../components/investments/DeleteInvestmentRecordModal";
+import AddInvestmentModal from "../../../components/investments/AddInvestmentModal";
+
 import {
   ResponsiveContainer,
-  AreaChart, Area,
-  CartesianGrid, XAxis, YAxis, Tooltip,
-  PieChart, Pie, Legend,
+  AreaChart,
+  Area,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Legend,
 } from "recharts";
 
-type InvestmentType = "STOCK" | "CRYPTO" | "MUTUAL_FUND" | "FIXED_DEPOSIT" | "REAL_ESTATE";
+/* =======================
+   DOMAIN TYPES
+======================= */
+type InvestmentType =
+  | "STOCK"
+  | "CRYPTO"
+  | "MUTUAL_FUND"
+  | "FIXED_DEPOSIT"
+  | "REAL_ESTATE";
+
+type InvestmentTypeFilter = InvestmentType | "ALL";
+
 type Action = "BUY" | "SELL";
 
 type InvestmentRecord = {
@@ -31,34 +58,75 @@ type Investment = {
   records: InvestmentRecord[];
 };
 
+/* =======================
+   UI HELPERS
+======================= */
+const actionPill = (action: Action) =>
+  action === "BUY"
+    ? "bg-emerald-100 text-emerald-700"
+    : "bg-rose-100 text-rose-700";
+
+const typeBadge = (type: InvestmentType) => {
+  const map: Record<InvestmentType, string> = {
+    STOCK: "bg-indigo-100 text-indigo-700",
+    CRYPTO: "bg-amber-100 text-amber-700",
+    MUTUAL_FUND: "bg-sky-100 text-sky-700",
+    FIXED_DEPOSIT: "bg-emerald-100 text-emerald-700",
+    REAL_ESTATE: "bg-purple-100 text-purple-700",
+  };
+  return map[type];
+};
+
 function monthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+/* =======================
+   PAGE
+======================= */
 export default function InvestmentsPage() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState<number | "ALL">(now.getMonth());
-  const [invType, setInvType] = useState<string>("ALL");
+  const [year, setYear] = useState<YearFilter>("ALL");
+  const [month, setMonth] = useState<MonthFilter>("ALL");
+  const [invType, setInvType] =
+    useState<InvestmentTypeFilter>("ALL");
 
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // modal states
+  const [openAddInvestment, setOpenAddInvestment] = useState(false);
+  const [openAddRecord, setOpenAddRecord] = useState(false);
+  const [openEditRecord, setOpenEditRecord] = useState(false);
+  const [openDeleteRecord, setOpenDeleteRecord] = useState(false);
+
+  const [selectedInvestmentId, setSelectedInvestmentId] =
+    useState<number | null>(null);
+  const [selectedRecordId, setSelectedRecordId] =
+    useState<number | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+
+  /* =======================
+     FETCH DATA
+  ======================= */
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/investments", { cache: "no-store" });
+      const data = await res.json();
+      setInvestments(Array.isArray(data) ? data : []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const run = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch("/api/investments", { cache: "no-store" });
-        const data = await res.json();
-        setInvestments(Array.isArray(data) ? data : []);
-      } finally {
-        setLoading(false);
-      }
-    };
-    run();
+    fetchData();
   }, []);
 
-  const typeOptions = [
+  /* =======================
+     FILTER OPTIONS
+  ======================= */
+  const typeOptions: Option<InvestmentType>[] = [
     { value: "STOCK", label: "Stock" },
     { value: "CRYPTO", label: "Crypto" },
     { value: "MUTUAL_FUND", label: "Mutual Fund" },
@@ -66,47 +134,75 @@ export default function InvestmentsPage() {
     { value: "REAL_ESTATE", label: "Real Estate" },
   ];
 
+  /* =======================
+     FILTERING
+  ======================= */
   const filteredInvestments = useMemo(() => {
-    return investments.filter((i) => (invType === "ALL" ? true : i.type === invType));
+    return investments.filter((i) =>
+      invType === "ALL" ? true : i.type === invType
+    );
   }, [investments, invType]);
 
   const filteredRecords = useMemo(() => {
-    const recs: (InvestmentRecord & { invName: string; invType: InvestmentType })[] = [];
+    const recs: (InvestmentRecord & {
+      invName: string;
+      invType: InvestmentType;
+    })[] = [];
+
     for (const inv of filteredInvestments) {
       for (const r of inv.records || []) {
         const d = new Date(r.createdAt);
-        if (d.getFullYear() !== year) continue;
+
+        if (year !== "ALL" && d.getFullYear() !== year) continue;
         if (month !== "ALL" && d.getMonth() !== month) continue;
-        recs.push({ ...r, invName: inv.name, invType: inv.type });
+
+        recs.push({
+          ...r,
+          invName: inv.name,
+          invType: inv.type,
+        });
       }
     }
-    return recs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+    return recs.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() -
+        new Date(b.createdAt).getTime()
+    );
   }, [filteredInvestments, year, month]);
 
-  // Simple “Net Invested” trend: BUY adds, SELL subtracts by amount
+  /* =======================
+     CHART DATA
+  ======================= */
   const monthlyTrend = useMemo(() => {
     const map = new Map<string, { m: string; netInvested: number }>();
+
     for (const r of filteredRecords) {
       const key = monthKey(new Date(r.createdAt));
       if (!map.has(key)) map.set(key, { m: key, netInvested: 0 });
-      const row = map.get(key)!;
+
       const amt = toNumber(r.amount);
-      row.netInvested += r.action === "BUY" ? amt : -amt;
+      map.get(key)!.netInvested += r.action === "BUY" ? amt : -amt;
     }
-    return Array.from(map.values()).sort((a, b) => a.m.localeCompare(b.m));
+
+    return Array.from(map.values()).sort((a, b) =>
+      a.m.localeCompare(b.m)
+    );
   }, [filteredRecords]);
 
   const allocation = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<InvestmentType, number>();
+
     for (const r of filteredRecords) {
-      const key = r.invType;
       const amt = toNumber(r.amount);
       const signed = r.action === "BUY" ? amt : -amt;
-      map.set(key, (map.get(key) || 0) + signed);
+      map.set(r.invType, (map.get(r.invType) || 0) + signed);
     }
-    return Array.from(map.entries())
-      .map(([name, value]) => ({ name, value: Math.max(0, value) }))
-      .sort((a, b) => b.value - a.value);
+
+    return Array.from(map.entries()).map(([name, value]) => ({
+      name,
+      value: Math.max(0, value),
+    }));
   }, [filteredRecords]);
 
   const netInvested = useMemo(() => {
@@ -121,10 +217,13 @@ export default function InvestmentsPage() {
       ? `${year} (all months)`
       : `${monthsList()[month]} ${year}`;
 
+  /* =======================
+     RENDER
+  ======================= */
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
-      <div className="mx-auto max-w-7xl px-4 md:px-6 py-6 md:py-10 space-y-5 md:space-y-6">
-        <FilterBar
+      <div className="mx-auto max-w-7xl px-4 md:px-6 py-6 space-y-6">
+        <FilterBar<InvestmentTypeFilter>
           title="Investments"
           year={year}
           setYear={setYear}
@@ -134,114 +233,223 @@ export default function InvestmentsPage() {
           type={invType}
           setType={setInvType}
           rightSlot={
-            <span className="rounded-2xl border bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+            <span className="rounded-2xl border bg-white px-3 py-2 text-xs font-semibold">
               {loading ? "Loading…" : subtitle}
             </span>
           }
         />
 
+        {/* STATS */}
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl border bg-white/70 p-5 shadow-xl backdrop-blur-xl">
-            <p className="text-xs font-semibold text-slate-600">Net Invested</p>
-            <p className="mt-2 text-2xl font-black text-slate-900">{formatCurrency(netInvested)}</p>
-            <p className="text-xs text-slate-600">BUY − SELL (in selected range)</p>
-          </div>
-
-          <div className="rounded-3xl border bg-white/70 p-5 shadow-xl backdrop-blur-xl">
-            <p className="text-xs font-semibold text-slate-600">Records</p>
-            <p className="mt-2 text-2xl font-black text-slate-900">{filteredRecords.length}</p>
-            <p className="text-xs text-slate-600">Trades/entries in range</p>
-          </div>
-
-          <div className="rounded-3xl border bg-white/70 p-5 shadow-xl backdrop-blur-xl">
-            <p className="text-xs font-semibold text-slate-600">Holdings Types</p>
-            <p className="mt-2 text-2xl font-black text-slate-900">{allocation.length}</p>
-            <p className="text-xs text-slate-600">Types with positive net invested</p>
-          </div>
+          <Stat label="Net Invested" value={formatCurrency(netInvested)} />
+          <Stat label="Records" value={filteredRecords.length} />
+          <Stat label="Holding Types" value={allocation.length} />
         </div>
 
+        {/* CHARTS */}
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-3xl border bg-white/70 shadow-xl backdrop-blur-xl p-4 md:p-6">
-            <h3 className="text-lg font-black text-slate-900">Net Invested Trend</h3>
-            <p className="text-xs text-slate-600">Monthly net flow (BUY − SELL)</p>
+          <ChartCard title="Net Invested Trend">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={monthlyTrend}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="m" tickFormatter={(v) => v.slice(5)} />
+                <YAxis />
+                <Tooltip />
+                <Area dataKey="netInvested" stroke="#6366f1" fill="#c7d2fe" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </ChartCard>
 
-            <div className="mt-4 h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={monthlyTrend}>
-                  <defs>
-                    <linearGradient id="gInvest" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="rgb(99 102 241)" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="rgb(99 102 241)" stopOpacity={0.05} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="m" tickFormatter={(v) => v.slice(5)} />
-                  <YAxis />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="netInvested" stroke="rgb(99 102 241)" fill="url(#gInvest)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border bg-white/70 shadow-xl backdrop-blur-xl p-4 md:p-6">
-            <h3 className="text-lg font-black text-slate-900">Allocation</h3>
-            <p className="text-xs text-slate-600">Where your money is flowing</p>
-
-            <div className="mt-4 h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Tooltip />
-                  <Legend />
-                  <Pie data={allocation} dataKey="value" nameKey="name" innerRadius={55} outerRadius={95} paddingAngle={4} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          <ChartCard title="Allocation">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Tooltip />
+                <Legend />
+                <Pie
+                  data={allocation}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={55}
+                  outerRadius={95}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </ChartCard>
         </div>
 
-        <div className="rounded-3xl border bg-white/70 shadow-xl backdrop-blur-xl p-4 md:p-6">
-          <h3 className="text-lg font-black text-slate-900">Investment Activity</h3>
-          <p className="text-xs text-slate-600">Latest records (BUY/SELL)</p>
+        {/* ACTIONS */}
+        <button
+          onClick={() => setOpenAddInvestment(true)}
+          className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-black text-white hover:bg-indigo-500"
+        >
+          + Add Investment Type
+        </button>
 
-          <div className="mt-4 overflow-x-auto">
+        {/* TABLE */}
+        <div className="rounded-3xl border bg-white shadow-lg overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b">
+            <div>
+              <h3 className="text-lg font-black">Investment Activity</h3>
+              <p className="text-xs text-slate-500">
+                BUY / SELL transactions
+              </p>
+            </div>
+
+            <button
+              onClick={() => setOpenAddRecord(true)}
+              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+            >
+              + Add Record
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="py-3">Date</th>
-                  <th>Investment</th>
-                  <th>Type</th>
-                  <th>Action</th>
-                  <th className="text-right">Amount</th>
+                  <th className="px-6 py-3 text-left">Date</th>
+                  <th className="px-6 py-3 text-left">Investment</th>
+                  <th className="px-6 py-3 text-left">Type</th>
+                  <th className="px-6 py-3 text-left">Action</th>
+                  <th className="px-6 py-3 text-right">Amount</th>
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y">
-                {filteredRecords
-                  .slice()
-                  .reverse()
-                  .slice(0, 40)
-                  .map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 font-semibold text-slate-700">
-                        {new Date(r.createdAt).toLocaleDateString("en-CA")}
-                      </td>
-                      <td className="text-slate-700">{r.invName}</td>
-                      <td className="text-slate-700">{r.invType}</td>
-                      <td className="text-slate-700">{r.action}</td>
-                      <td className="text-right font-black text-slate-900">
-                        {formatCurrency(toNumber(r.amount))}
-                      </td>
-                    </tr>
-                  ))}
+                {filteredRecords.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 font-medium">
+                      {new Date(r.createdAt).toLocaleDateString("en-CA")}
+                    </td>
+
+                    <td className="px-6 py-4 font-semibold">
+                      {r.invName}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${typeBadge(
+                          r.invType
+                        )}`}
+                      >
+                        {r.invType}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${actionPill(
+                          r.action
+                        )}`}
+                      >
+                        {r.action}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-right font-black">
+                      {formatCurrency(toNumber(r.amount))}
+                    </td>
+
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setSelectedRecord({
+                              ...r,
+                              amount: Number(r.amount),
+                            });
+                            setOpenEditRecord(true);
+                          }}
+                          className="rounded-lg border px-3 py-1 text-xs font-bold text-blue-600 hover:bg-blue-50"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedRecordId(r.id);
+                            setOpenDeleteRecord(true);
+                          }}
+                          className="rounded-lg border px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
 
-            {filteredRecords.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-600">No investment records found for this filter.</p>
-            ) : null}
+            {filteredRecords.length === 0 && (
+              <p className="p-6 text-sm text-slate-500">
+                No investment records found.
+              </p>
+            )}
           </div>
         </div>
       </div>
+
+      {/* MODALS */}
+      <AddInvestmentModal
+        open={openAddInvestment}
+        onClose={() => setOpenAddInvestment(false)}
+        onSuccess={fetchData}
+      />
+
+      <AddInvestmentRecordModal
+        open={openAddRecord}
+        investments={investments.map((i) => ({
+          id: i.id,
+          name: i.name,
+          type: i.type,
+        }))}
+        defaultInvestmentId={selectedInvestmentId}
+        onClose={() => setOpenAddRecord(false)}
+        onSuccess={fetchData}
+      />
+
+      <EditInvestmentRecordModal
+        open={openEditRecord}
+        record={selectedRecord}
+        onClose={() => setOpenEditRecord(false)}
+        onSuccess={fetchData}
+      />
+
+      <DeleteInvestmentRecordModal
+        open={openDeleteRecord}
+        recordId={selectedRecordId}
+        onClose={() => setOpenDeleteRecord(false)}
+        onSuccess={fetchData}
+      />
+    </div>
+  );
+}
+
+/* =======================
+   SMALL UI COMPONENTS
+======================= */
+function Stat({ label, value }: { label: string; value: any }) {
+  return (
+    <div className="rounded-3xl border bg-white p-5 shadow">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="mt-2 text-2xl font-black">{value}</p>
+    </div>
+  );
+}
+
+function ChartCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="h-80 rounded-3xl border bg-white p-6 shadow">
+      <h3 className="font-black">{title}</h3>
+      <div className="mt-4 h-64">{children}</div>
     </div>
   );
 }

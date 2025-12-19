@@ -5,22 +5,11 @@ import type { NextRequest } from "next/server";
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // ✅ Completely ignore ALL API routes
-  if (pathname.startsWith("/api")) {
+  // 🔒 Only protect dashboard routes
+  if (!pathname.startsWith("/dashboard")) {
     return NextResponse.next();
   }
 
-  // ✅ Allow public pages
-  if (
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/register") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon.ico")
-  ) {
-    return NextResponse.next();
-  }
-
-  // 🔒 Protect only pages (dashboard, profile, etc.)
   const token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET,
@@ -34,7 +23,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!api|_next|favicon.ico).*)", // pages only
-  ],
+  matcher: ["/dashboard/:path*"],
 };

@@ -3,12 +3,24 @@
 import { use, useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 
-export default  function AddTransactionForm({
+type Tx = {
+  id: number;
+  amount: number;
+  type: "INCOME" | "EXPENSE";
+  createdAt: string;
+  categoryId: number;
+  accountId: number;
+  description?: string | null;
+};
+
+export default function AddTransactionForm({
+  transaction,
   onSuccess,
 }: {
+  transaction?: Tx | null;
   onSuccess?: () => void;
 }) {
-
+const isEdit = Boolean(transaction);
   const [amount, setAmount] = useState("");
   const [type, setType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
   const [categoryId, setCategoryId] = useState("");
