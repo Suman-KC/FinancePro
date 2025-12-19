@@ -63,37 +63,3 @@ export async function POST(req: Request) {
   return NextResponse.json(account, { status: 201 });
 }
 
-export async function DELETE(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const userId = Number(session.user.id);
-  const accountId = Number(params.id);
-
-  // Ensure ownership
-  const account = await prisma.account.findFirst({
-    where: {
-      id: accountId,
-      userId,
-    },
-  });
-
-  if (!account) {
-    return NextResponse.json(
-      { error: "Account not found" },
-      { status: 404 }
-    );
-  }
-
-  await prisma.account.delete({
-    where: { id: accountId },
-  });
-
-  return NextResponse.json({ success: true });
-}
