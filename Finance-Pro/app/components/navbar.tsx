@@ -15,7 +15,7 @@ const navLinks = [
   { name: "Home", href: "/" },
   { name: "Features", href: "/features" },
   { name: "Analytics", href: "/analytics" },
-  { name: "About", href: "/about" },
+  { name: "About Us", href: "/about" },
 ];
 
 export default function Navbar() {
@@ -155,6 +155,7 @@ export default function Navbar() {
             <div className="h-px bg-gray-200 my-2" />
 
             {!isLoggedIn ? (
+              <>
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
@@ -167,6 +168,18 @@ export default function Navbar() {
                 <FiLogIn className="text-lg" />
                 Login
               </Link>
+                <Link
+                href="/register"
+                onClick={() => setOpen(false)}
+                className={`flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-base font-medium transition ${
+                  isActive("/register")
+                    ? "bg-blue-700 text-white"
+                    : "bg-gray-600 text-white hover:bg-blue-700"
+                }`}
+              >
+                Sign Up
+              </Link>
+            </>
             ) : (
               <button
                 onClick={() => {

@@ -84,7 +84,7 @@ export default function FeaturesPage() {
       </section>
 
       {/* CTA */}
-      <section className="bg-blue-600 py-16 text-center text-white">
+      <section className="bg-gray-200 py-16 text-center text-blue-900">
         <h2 className="text-2xl font-semibold mb-4">
           Take Control of Your Finances Today
         </h2>
@@ -93,7 +93,7 @@ export default function FeaturesPage() {
         </p>
         <a
           href="/register"
-          className="inline-block bg-white text-blue-600 px-6 py-3 rounded-full font-medium hover:bg-gray-100 transition"
+          className="inline-block  px-6 py-3 rounded-full font-medium hover:bg-blue-900 text-white bg-gray-800 transition"
         >
           Get Started
         </a>

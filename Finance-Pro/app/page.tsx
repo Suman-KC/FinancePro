@@ -43,10 +43,11 @@ export default function HomePage() {
               Track, manage, and optimize your money effortlessly with
               FinancePro — your all-in-one personal finance dashboard.
             </p>
-
+         <a href="/register">
             <button className="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition w-max">
               Get Started
             </button>
+        </a>
           </div>
 
           {/* Right Image */}
