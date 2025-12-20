@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { FaLinkedin } from "react-icons/fa";
+import NavbarAuthenticated from "../components/NavbarAuthenticated";
 
 export default function TeamPage() {
   const team = [
@@ -27,6 +28,7 @@ export default function TeamPage() {
 
   return (
     <div className="min-h-screen bg-white">
+        <NavbarAuthenticated />
       {/* ================= TEAM ================= */}
       <section className="py-24">
         <div className="max-w-7xl mx-auto px-6 text-center">

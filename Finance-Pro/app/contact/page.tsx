@@ -1,12 +1,12 @@
 "use client";
 
 import { FaEnvelope, FaPhoneAlt, FaMapMarkerAlt } from "react-icons/fa";
-
+import NavbarAuthenticated from "../components/NavbarAuthenticated";
 export default function ContactPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 px-6 py-20">
       <div className="max-w-5xl mx-auto">
-        
+        <NavbarAuthenticated />
         {/* Header */}
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-5xl font-extrabold text-blue-900 mb-4">

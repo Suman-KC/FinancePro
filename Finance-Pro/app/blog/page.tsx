@@ -1,3 +1,4 @@
+import NavbarAuthenticated from "../components/NavbarAuthenticated";
 export default function BlogsPage() {
   const blogs = [
     {
@@ -22,6 +23,7 @@ export default function BlogsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 px-6 py-16">
+        <NavbarAuthenticated />
       <div className="max-w-5xl mx-auto">
         <h1 className="text-3xl md:text-4xl font-bold text-blue-900 mb-10">
           FinancePro Blogs

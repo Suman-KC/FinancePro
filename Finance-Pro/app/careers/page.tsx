@@ -1,10 +1,11 @@
 "use client";
 
 import { FaEnvelope } from "react-icons/fa";
-
+import NavbarAuthenticated from "../components/NavbarAuthenticated";
 export default function CareersPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 px-6 py-20">
+        <NavbarAuthenticated />
       <div className="max-w-5xl mx-auto">
 
         {/* Header */}
