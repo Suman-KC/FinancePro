@@ -9,6 +9,9 @@ type InvestmentType =
   | "FIXED_DEPOSIT"
   | "REAL_ESTATE";
 
+
+
+  
 export default function AddInvestmentModal({
   open,
   onClose,
@@ -22,6 +25,7 @@ export default function AddInvestmentModal({
   const [type, setType] = useState<InvestmentType>("STOCK");
   const [saving, setSaving] = useState(false);
 
+  
   useEffect(() => {
     if (open) {
       setName("");

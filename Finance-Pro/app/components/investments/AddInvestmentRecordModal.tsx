@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AddInvestmentModal from "./AddInvestmentModal";
 
-type InvestmentType = "STOCK" | "CRYPTO" | "MUTUAL_FUND" | "FIXED_DEPOSIT" | "REAL_ESTATE";
+type InvestmentType =
+  | "STOCK"
+  | "CRYPTO"
+  | "MUTUAL_FUND"
+  | "FIXED_DEPOSIT"
+  | "REAL_ESTATE";
+
 type Action = "BUY" | "SELL";
 
 type Investment = {
@@ -24,7 +31,12 @@ export default function AddInvestmentRecordModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const firstId = useMemo(() => investments?.[0]?.id ?? null, [investments]);
+  /* ================= HOOKS (UNCHANGED ORDER) ================= */
+
+  const firstId = useMemo(
+    () => investments?.[0]?.id ?? null,
+    [investments]
+  );
 
   const [investmentId, setInvestmentId] = useState<number | null>(null);
   const [action, setAction] = useState<Action>("BUY");
@@ -33,6 +45,7 @@ export default function AddInvestmentRecordModal({
   const [price, setPrice] = useState("");
   const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
+  const [openAddInvestment, setOpenAddInvestment] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -44,18 +57,19 @@ export default function AddInvestmentRecordModal({
     setPrice("");
     setDate("");
 
-    // pick default investment (if provided), else first investment in list
     const idToUse = defaultInvestmentId ?? firstId;
     setInvestmentId(idToUse);
   }, [open, defaultInvestmentId, firstId]);
 
+  /* ================= SAFE EARLY RETURN ================= */
   if (!open) return null;
 
   const canSave = !!investmentId && Number(amount) > 0 && !saving;
 
   async function handleSave() {
     if (!investmentId) return alert("Please select an investment");
-    if (!amount || Number(amount) <= 0) return alert("Amount must be greater than 0");
+    if (!amount || Number(amount) <= 0)
+      return alert("Amount must be greater than 0");
 
     setSaving(true);
     try {
@@ -69,7 +83,7 @@ export default function AddInvestmentRecordModal({
           amount: Number(amount),
           units: units ? Number(units) : null,
           price: price ? Number(price) : null,
-          createdAt: date || undefined, // "YYYY-MM-DD"
+          createdAt: date || undefined,
         }),
       });
 
@@ -88,6 +102,7 @@ export default function AddInvestmentRecordModal({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 backdrop-blur-sm p-4">
+       
       <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -105,15 +120,57 @@ export default function AddInvestmentRecordModal({
         <div className="mt-5 space-y-3">
           {/* Investment dropdown */}
           <div>
+            {investments.length === 0 ? (
+    // 🚨 ALERT WHEN NO INVESTMENTS
+    <div className="border border-red-300 bg-red-50 text-red-700 rounded-xl p-4">
+      <p className="text-sm mb-2">
+        No investments found. Please add an investment first.
+      </p>
+
+      <button
+        type="button"
+        onClick={() => setOpenAddInvestment(true)}
+        className="px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+      >
+        + Add Investment
+      </button>
+    </div>
+  ) : (
+    // 🚨 ALERT WHEN already INVESTMENTS
+    <div className="border border-red-300 bg-red-50 text-red-700 rounded-xl p-4">
+      <p className="text-sm mb-2">
+        Do you want to add more investment types?
+      </p>
+
+      <button
+        type="button"
+        onClick={() => setOpenAddInvestment(true)}
+        className="px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+      >
+        + Add Investment Type
+      </button>
+    </div>
+  )}
+ 
+ {/* MODAL */}
+      <AddInvestmentModal
+        open={openAddInvestment}
+        onClose={() => setOpenAddInvestment(false)}
+        onSuccess={onSuccess} // 🔥 AUTO REFRESH HERE
+      />
+             
             <label className="text-xs font-bold text-slate-700">Investment</label>
             <select
               value={investmentId ?? ""}
               onChange={(e) => setInvestmentId(e.target.value ? Number(e.target.value) : null)}
               className="mt-2 w-full rounded-2xl border bg-white px-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-slate-300"
             >
-              {investments.length === 0 ? (
-                <option value="">No investments found</option>
-              ) : null}
+             
+    // 🚨 ALERT WHEN NO INVESTMENTS
+   
+     {investments.length === 0 ? ( <option value="">No investments found</option> ) : null}
+   
+  
 
               {investments.map((inv) => (
                 <option key={inv.id} value={inv.id}>
